@@ -222,213 +222,119 @@
 
 
 
-#include<iostream>
-#include<vector>
-#include <queue>
-#define MAX 105
 
+
+#include<bits/stdc++.h>
 using namespace std;
 
-int time=0;//全局时间
-int n,m,T;
-vector<vector<int>>project;//读入完整的n行
-vector<queue<int>>cpu_project;//每个cpu的任务队列
-vector<int>pro_fin_tim(n,MAX);//每个任务完成得时间
-vector<int>now_cputopro;//当前cpu对应的任务编号
+struct cpu{
+    int t;
+    long long end_time = 2e18;
+    int coast;
+    int que_id;
+    int current_task = -1;
+};
+vector<cpu> cpu_list;
 
-void cpu_project_fenpei(){
-    if(time%T==0){
-        for(int i=0;i<n;i++)    now_cputopro[i]=now_cputopro[i]%m+1;
-    }
-}
+vector<int> task_a;
+vector<long long> task_first;
+vector<long long> task_end;
+vector<vector<char>> task_pref;
+vector<queue<int>> task_list;
 
 int main(){
-    ios::sync_with_stdio(false);
     cin.tie(nullptr);
-
-    cin>>n>>m>>T;
-
-    vector<int>cpu_t(m);//每个cpu的工作效率
-    for(int i=0;i<m;i++){
-        cin>>cpu_t[i];
-    }
-
-    for(int j=0;j<n;j++){
-        int a,k;
-        cin>>a>>k;
-        project.push_back({a,k});
-        for(int s=0;s<k;s++){
-            int e;cin>>e;
-            project.back().push_back(e);
-        }
-    }
-
-    for(int i=0;i<n;i++)
-        now_cputopro.push_back(i%m+1);//初始化任务分配
-
-
-
-}
-
-
-
-
-
-
-
-
-
-
-#include <iostream>
-#include <deque>
-#include <algorithm>
-using namespace std;
-
-int n, m;
-long long T;
-int t_slice[105];
-int a[105];
-bool is_pref[105][105];
-
-deque<int> queues[105];
-long long remaining_work[105];
-long long first_process_time[105];
-long long done_time[105];
-
-int cpu_queue[105];
-int cpu_task[105];
-long long cpu_end_time[105];
-int cpu_start_remaining[105];
-
-int main() {
-    ios_base::sync_with_stdio(false);
-    cin.tie(NULL);
+    ios::sync_with_stdio(false);
+    
+    int n, m, T;
     cin >> n >> m >> T;
-    for (int i = 1; i <= m; i++) {
-        cin >> t_slice[i];//每个cpu单次运行时间上限
+    cpu_list.resize(m + 1);
+
+    task_a.resize(n + 1);
+    task_first.resize(n + 1, -1);
+    task_end.resize(n + 1);
+    task_pref.resize(n + 1, vector<char>(m + 1, 0));
+    task_list.resize(m + 1);
+
+    for(int i = 1; i <= m; i++){
+        cin >> cpu_list[i].t;
+        cpu_list[i].que_id = i;
     }
-    for (int i = 1; i <= n; i++) {
-        int k;
-        cin >> a[i] >> k;
-        for (int j = 0; j < k; j++) {
-            int x;
-            cin >> x;
-            is_pref[i][x] = true;//第i的任务的偏好x1 x2 x3....=true
+    
+    for(int i = 1; i <= n; i++){
+        cin >> task_a[i];
+        int k; cin >> k;
+        while(k--){
+            int x; cin >> x;
+            task_pref[i][x] = 1;
         }
+        task_list[(i - 1) % m + 1].push(i);
     }
 
-    for (int i = 1; i <= n; i++) {
-        int q = (i - 1) % m + 1;
-        queues[q].push_back(i);//任务入队初始化
-        remaining_work[i] = a[i];//任务i还没做完的工作量
-        first_process_time[i] = -1;//任务i第一次被调度开始工作的时刻
-        done_time[i] = -1;//任务i被完成的时刻
-    }
+    int task_cnt = 0;
+    long long now = 0;
+    vector<long long> task_ans(n + 1);
+    
+    while(task_cnt < n)
+    {
+        long long eventtime = 2e18;
 
-    for (int j = 1; j <= m; j++) {
-        cpu_queue[j] = j;//第1个cpu绑定第1个任务队列，以后只修改队列号映射
-        cpu_task[j] = -1;//cpu任务为空
-        cpu_end_time[j] = -1;//
-    }
-
-    long long current_time = 0;
-    int done_count = 0;
-
-    // 初始取出任务
-    for (int j = 1; j <= m; j++) {
-        if (!queues[cpu_queue[j]].empty()) {
-            int task = queues[cpu_queue[j]].front();
-            queues[cpu_queue[j]].pop_front();
-            cpu_task[j] = task;
-            if (first_process_time[task] == -1) {
-                first_process_time[task] = current_time;
-            }
-            int rem = remaining_work[task];
-            cpu_start_remaining[j] = rem;
-            long long t_prime;
-            if (is_pref[task][j]) {
-                t_prime = min((long long)t_slice[j], (long long)(rem + 1) / 2);
-            } else {
-                t_prime = min((long long)t_slice[j], (long long)rem);
-            }
-            cpu_end_time[j] = current_time + t_prime;
-        }
-    }
-
-    while (done_count < n) {
-        long long next_time = 2000000000000000000LL;
-        for (int j = 1; j <= m; j++) {
-            if (cpu_task[j] != -1) {
-                next_time = min(next_time, cpu_end_time[j]);
-            }
-        }
-        long long next_shift = (current_time / T + 1) * T;
-        long long event_time = min(next_time, next_shift);
-
-        // 步骤1：处理完成的任务（放回队列）
-        for (int j = 1; j <= m; j++) {
-            if (cpu_task[j] != -1 && cpu_end_time[j] == event_time) {
-                int task = cpu_task[j];
-                int rem = cpu_start_remaining[j];
-                long long work_done;
-                if (is_pref[task][j]) {
-                    long long ceil_half = (rem + 1LL) / 2;
-                    long long t_prime = min((long long)t_slice[j], ceil_half);
-                    if (t_prime >= ceil_half) {
-                        work_done = rem;
-                    } else {
-                        work_done = 2 * t_prime;
-                    }
-                } else {
-                    work_done = min((long long)t_slice[j], (long long)rem);
-                }
-                remaining_work[task] -= work_done;
-                cpu_task[j] = -1;
-                if (remaining_work[task] == 0) {
-                    done_time[task] = event_time;
-                    done_count++;
-                } else {
-                    queues[cpu_queue[j]].push_back(task);
+        for(int i = 1; i <= m; i++){
+            auto &cpu = cpu_list[i];
+            if(cpu.current_task == -1) continue; 
+            int tid = cpu.current_task;
+            if(cpu.end_time == now){
+                cpu.current_task = -1;
+                if(task_end[tid] > now){
+                    if(task_pref[tid][i]) task_a[tid] -= cpu.t * 2;
+                    else task_a[tid] -= cpu.t;
+                    task_list[cpu.que_id].push(tid);
+                }else{
+                    task_cnt++;
+                    task_ans[tid] = now - task_first[tid]; 
                 }
             }
         }
 
-        // 步骤2：全局循环移位
-        if (event_time == next_shift) {
-            for (int j = 1; j <= m; j++) {
-                cpu_queue[j] = cpu_queue[j] % m + 1;
+        if(now > 0 && now % T == 0){
+            for(int i = 1; i <= m; i++){ 
+                auto &cpu = cpu_list[i];
+                cpu.que_id = cpu.que_id % m + 1;
             }
         }
+        
+        for(int i = 1; i <= m; i++){
+            auto &cpu = cpu_list[i];
+            auto &task_que = task_list[cpu.que_id];
+            if(cpu.current_task == -1 && !task_que.empty()){
+                int tid = task_que.front();
+                task_que.pop();
+                cpu.current_task = tid;
 
-        // 步骤3：空闲CPU取出任务
-        for (int j = 1; j <= m; j++) {
-            if (cpu_task[j] == -1) {
-                if (!queues[cpu_queue[j]].empty()) {
-                    int task = queues[cpu_queue[j]].front();
-                    queues[cpu_queue[j]].pop_front();//移除旧任务
-                    cpu_task[j] = task;
-                    if (first_process_time[task] == -1) {
-                        first_process_time[task] = event_time;
-                    }
-                    int rem = remaining_work[task];
-                    cpu_start_remaining[j] = rem;
-                    long long t_prime;
-                    if (is_pref[task][j]) {
-                        t_prime = min((long long)t_slice[j], (long long)(rem + 1) / 2);
-                    } else {
-                        t_prime = min((long long)t_slice[j], (long long)rem);
-                    }
-                    cpu_end_time[j] = event_time + t_prime;
+                cpu.coast = task_a[tid];
+                if(task_pref[tid][i]) cpu.coast = (task_a[tid] + 1) / 2;
+
+                if(task_first[tid] == -1){
+                    task_first[tid] = now;
                 }
+                task_end[tid] = now + cpu.coast;
+                cpu.end_time = now + min((long long)cpu.t, (long long)cpu.coast);
             }
         }
-        current_time = event_time;
+
+        long long next_rotate = ((now / T) + 1) * (long long)T;
+        long long min_cpu_end = 2e18;
+        for(int i = 1; i <= m; i++){
+            if(cpu_list[i].current_task != -1){
+                min_cpu_end = min(min_cpu_end, cpu_list[i].end_time);
+            }
+        }
+        eventtime = min(min_cpu_end, next_rotate);
+        now = eventtime;
     }
 
-    for (int i = 1; i <= n; i++) {
-        cout << done_time[i] - first_process_time[i];
-        if (i < n) cout << " ";
+    for(int i = 1; i <= n; i++){
+        cout << task_ans[i] << " ";
     }
-    cout << "\n";
     return 0;
 }

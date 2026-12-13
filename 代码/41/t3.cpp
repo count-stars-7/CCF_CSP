@@ -10,18 +10,38 @@ vector<int>neicun(MAX,0);//初始长度不清楚，也一定会超时
 
 vector<int>output;
 
-int find_len(int l){
-    int cnt=0,start=0;
-    for(int i=0;i<MAX;i++){
-        if(neicun[i]==0){
-            if(cnt==0) start=i;
+// int find_len(int l){
+//     int cnt=0,start=0;
+//     for(int i=0;i<MAX;i++){
+//         if(neicun[i]==0){
+//             if(cnt==0) start=i;
+//             cnt++;
+//             if(cnt==l) return start;
+//         }else{
+//             cnt=0;
+//         }
+//     }
+//     return -1;
+// }
+
+
+int find_len(int L){
+    int bestLen = INT_MAX, bestStart = -1;
+    int cnt = 0, start = 0;
+    for (int i = 0; i <= MAX; i++) {       
+        if (i < MAX && neicun[i] == 0) {
+            if (cnt == 0) start = i;
             cnt++;
-            if(cnt==l) return start;
-        }else{
-            cnt=0;
+        } else {
+            // 一段 0 结束（遇到 1 或到达末尾）
+            if (cnt >= L && cnt < bestLen) {  // < 严格小于 → 等长保留最左
+                bestLen = cnt;
+                bestStart = start;
+            }
+            cnt = 0;
         }
     }
-    return -1;
+    return bestStart;
 }
 
 
